@@ -209,7 +209,6 @@
       valuesByField[fieldId].push({
         value: pair.value,
         source: section,
-        sourceLabel: FIELD_LABELS[fieldId] || fieldId,
         label: pair.label
       });
     });
@@ -245,6 +244,115 @@
     };
   }
 
+  function getFieldMeta(input) {
+    const parts = [
+      input.name,
+      input.id,
+      input.placeholder,
+      input.getAttribute('aria-label'),
+      input.getAttribute('data-testid'),
+      input.getAttribute('data-name')
+    ];
+
+    if (input.id) {
+      const label = document.querySelector(`label[for="${CSS.escape(input.id)}"]`);
+      if (label) {
+        parts.push(label.textContent);
+      }
+    }
+
+    const parentLabel = input.closest('label');
+    if (parentLabel) {
+      parts.push(parentLabel.textContent);
+    }
+
+    return normalizeComparable(parts.filter(Boolean).join(' '));
+  }
+
+  function setNativeValue(input, value) {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+    const textareaSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+
+    if (input instanceof HTMLTextAreaElement && textareaSetter) {
+      textareaSetter.call(input, value);
+    } else if (setter) {
+      setter.call(input, value);
+    } else {
+      input.value = value;
+    }
+
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.dispatchEvent(new Event('blur', { bubbles: true }));
+  }
+
+  function fillFirstMatchingInput(matchers, value) {
+    if (!value) {
+      return false;
+    }
+    const inputs = document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea');
+    for (const input of inputs) {
+      const meta = getFieldMeta(input);
+      if (matchers.some((matcher) => meta.includes(matcher))) {
+        setNativeValue(input, value);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function parseAddressParts(address) {
+    const source = normalizeText(address);
+    const parts = source.split(',').map((p) => p.trim()).filter(Boolean);
+    return {
+      city: parts[0] || '',
+      district: parts[1] || '',
+      street: parts[2] || '',
+      houseNumber: parts[3] || ''
+    };
+  }
+
+  function autoFillKrisha(payload) {
+    const hostname = window.location.hostname.toLowerCase();
+    if (!hostname.includes('krisha')) {
+      return { ok: false, reason: 'Откройте форму объявления на Krisha.kz для автозаполнения.' };
+    }
+
+    const selected = payload?.selected || {};
+    const addressParts = parseAddressParts(selected.address);
+
+    const fillPlan = [
+      { field: 'city', value: payload.manual?.city || addressParts.city, matchers: ['город', 'city'] },
+      { field: 'district', value: payload.manual?.district || addressParts.district, matchers: ['микрорайон', 'район', 'district'] },
+      { field: 'residentialComplex', value: payload.manual?.residentialComplex || selected.title, matchers: ['жилой комплекс', 'жк', 'комплекс'] },
+      { field: 'street', value: payload.manual?.street || addressParts.street, matchers: ['улица', 'street'] },
+      { field: 'houseNumber', value: payload.manual?.houseNumber || addressParts.houseNumber, matchers: ['номер дома', 'дом', 'house'] },
+      { field: 'rooms', value: payload.manual?.rooms || selected.rooms, matchers: ['количество комнат', 'комнат', 'rooms'] },
+      { field: 'areaTotal', value: payload.manual?.areaTotal || selected.areaTotal, matchers: ['общая площадь', 'площадь, м', 'total area'] },
+      { field: 'areaKitchen', value: payload.manual?.areaKitchen || selected.areaKitchen, matchers: ['площадь кухни', 'кухни', 'kitchen'] },
+      { field: 'floor', value: payload.manual?.floor || selected.floor, matchers: ['этаж', 'floor'] },
+      { field: 'floorsTotal', value: payload.manual?.floorsTotal || selected.floorsTotal, matchers: ['этажей в доме', 'этажность', 'floors'] },
+      { field: 'deposit', value: payload.manual?.deposit || '', matchers: ['залог', 'депозит', 'deposit'] },
+      { field: 'yearBuilt', value: payload.manual?.yearBuilt || selected.yearBuilt, matchers: ['год постройки', 'year built'] },
+      { field: 'price', value: selected.price, matchers: ['цена', 'стоимость', 'price'] },
+      { field: 'description', value: payload.text || selected.description, matchers: ['описание', 'комментарий', 'description'] }
+    ];
+
+    const results = [];
+    fillPlan.forEach((item) => {
+      const ok = fillFirstMatchingInput(item.matchers, item.value);
+      results.push({ field: item.field, ok, value: item.value || '' });
+    });
+
+    const filled = results.filter((r) => r.ok).length;
+    return {
+      ok: true,
+      filled,
+      total: results.length,
+      results
+    };
+  }
+
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === 'ETAGI_COLLECT_DATA') {
       sendResponse(collectData());
@@ -252,6 +360,10 @@
     }
     if (message?.type === 'ETAGI_COLLECT_PHOTOS') {
       sendResponse({ ok: true, objectId: getObjectId(), photoUrls: getPhotoUrls() });
+      return;
+    }
+    if (message?.type === 'ETAGI_FILL_KRISHA') {
+      sendResponse(autoFillKrisha(message.payload));
     }
   });
 })();

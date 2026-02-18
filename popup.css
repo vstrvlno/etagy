@@ -6,7 +6,7 @@
 body {
   margin: 0;
   padding: 12px;
-  width: 460px;
+  width: 520px;
   background: #f6f7fb;
   color: #171a21;
 }
@@ -83,21 +83,24 @@ section {
   color: #646b7d;
 }
 
-.checklist-item {
-  display: flex;
-  align-items: flex-start;
+.manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 6px 0;
+}
+
+.manual-grid label {
   font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.checklist-item input {
-  margin-top: 2px;
-}
-
-.checklist-item .hint {
-  color: #646b7d;
-  display: block;
+.manual-grid input {
+  border: 1px solid #d9deed;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
 }
 
 textarea {
@@ -114,6 +117,7 @@ textarea {
   margin-top: 8px;
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 button {
@@ -124,6 +128,12 @@ button {
   padding: 8px 10px;
   font-size: 12px;
   cursor: pointer;
+}
+
+button.secondary {
+  border-color: #8a94ac;
+  background: #fff;
+  color: #2d3548;
 }
 
 button:disabled {
