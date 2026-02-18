@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Etagi → Krisha Helper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="app">
+    <h1>Etagi → Krisha Helper</h1>
+    <p id="status" class="status">Считываю данные…</p>
+
+    <section>
+      <h2>Сверка полей (Этажи)</h2>
+      <div id="fields" class="fields"></div>
+    </section>
+
+    <section>
+      <h2>Поля Krisha.kz для автозаполнения</h2>
+      <p class="muted">Можно оставить пустым — тогда будет подставлено из выбранных данных Этажей.</p>
+      <div class="manual-grid">
+        <label>Город <input id="manual-city" type="text"></label>
+        <label>Микрорайон <input id="manual-district" type="text"></label>
+        <label>Жилой комплекс <input id="manual-residentialComplex" type="text"></label>
+        <label>Улица <input id="manual-street" type="text"></label>
+        <label>Номер дома <input id="manual-houseNumber" type="text"></label>
+        <label>Количество комнат <input id="manual-rooms" type="text"></label>
+        <label>Общая площадь <input id="manual-areaTotal" type="text"></label>
+        <label>Площадь кухни <input id="manual-areaKitchen" type="text"></label>
+        <label>Этаж <input id="manual-floor" type="text"></label>
+        <label>Этажей в доме <input id="manual-floorsTotal" type="text"></label>
+        <label>Залог <input id="manual-deposit" type="text"></label>
+        <label>Год постройки <input id="manual-yearBuilt" type="text"></label>
+      </div>
+      <div class="buttons">
+        <button id="saveProfileBtn" type="button">Сохранить профиль для Krisha</button>
+        <button id="fillKrishaBtn" type="button">Автозаполнить открытую форму Krisha.kz</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Текст для Krisha.kz</h2>
+      <textarea id="output" rows="9" readonly placeholder="Выберите значения, затем сформируйте текст"></textarea>
+      <div class="buttons">
+        <button id="generateBtn" type="button">Сформировать текст</button>
+        <button id="copyBtn" type="button">Копировать текст</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Фото</h2>
+      <p id="photoMeta" class="muted"></p>
+      <button id="downloadPhotosBtn" type="button">Скачать фото в папку объекта</button>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>
