@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Etagi → Krisha Helper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="app">
+    <h1>Etagi → Krisha Helper</h1>
+    <p id="status" class="status">Считываю данные…</p>
+
+    <section>
+      <h2>Сверка полей</h2>
+      <div id="fields" class="fields"></div>
+    </section>
+
+    <section>
+      <h2>Текст для Krisha.kz</h2>
+      <textarea id="output" rows="9" readonly placeholder="Выберите значения, затем сформируйте текст"></textarea>
+      <div class="buttons">
+        <button id="generateBtn" type="button">Сформировать текст</button>
+        <button id="copyBtn" type="button">Копировать</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Фото</h2>
+      <p id="photoMeta" class="muted"></p>
+      <button id="downloadPhotosBtn" type="button">Скачать фото в папку объекта</button>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Etagi → Krisha Helper",
+  "description": "Сверяет данные объекта в Этажах, собирает фото и формирует текст для Krisha.kz.",
+  "version": "0.1.0",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "downloads",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "*://*/*"
+  ],
+  "action": {
+    "default_title": "Etagi → Krisha Helper",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
