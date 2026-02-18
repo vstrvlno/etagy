@@ -1,10 +1,28 @@
 const statusEl = document.getElementById('status');
 const fieldsEl = document.getElementById('fields');
+const checklistEl = document.getElementById('checklist');
+const checklistProgressEl = document.getElementById('checklistProgress');
 const outputEl = document.getElementById('output');
 const generateBtn = document.getElementById('generateBtn');
 const copyBtn = document.getElementById('copyBtn');
+const copyChecklistBtn = document.getElementById('copyChecklistBtn');
 const downloadPhotosBtn = document.getElementById('downloadPhotosBtn');
 const photoMetaEl = document.getElementById('photoMeta');
+
+const KRISHA_CHECKLIST = [
+  { id: 'city', label: 'Город', sourceFieldId: 'address' },
+  { id: 'district', label: 'Микрорайон', sourceFieldId: 'address' },
+  { id: 'residentialComplex', label: 'Жилой комплекс', sourceFieldId: 'title' },
+  { id: 'street', label: 'Улица', sourceFieldId: 'address' },
+  { id: 'houseNumber', label: 'Номер дома', sourceFieldId: 'address' },
+  { id: 'rooms', label: 'Количество комнат', sourceFieldId: 'rooms' },
+  { id: 'areaTotal', label: 'Общая площадь', sourceFieldId: 'areaTotal' },
+  { id: 'areaKitchen', label: 'Площадь кухни', sourceFieldId: 'areaKitchen' },
+  { id: 'floor', label: 'Этаж', sourceFieldId: 'floor' },
+  { id: 'floorsTotal', label: 'Этажей в доме', sourceFieldId: 'floorsTotal' },
+  { id: 'deposit', label: 'Залог', sourceFieldId: null },
+  { id: 'yearBuilt', label: 'Год постройки', sourceFieldId: 'yearBuilt' }
+];
 
 let collected = null;
 
@@ -68,6 +86,12 @@ function renderFieldComparison(comparison) {
 
     fieldsEl.appendChild(fieldNode);
   });
+
+  fieldsEl.querySelectorAll('input[type="radio"]').forEach((input) => {
+    input.addEventListener('change', () => {
+      renderChecklist();
+    });
+  });
 }
 
 function getSelectedValues() {
@@ -78,6 +102,49 @@ function getSelectedValues() {
     selected[fieldId] = node.value;
   });
   return selected;
+}
+
+function renderChecklist() {
+  const selected = getSelectedValues();
+
+  checklistEl.innerHTML = KRISHA_CHECKLIST.map((item) => {
+    const value = item.sourceFieldId ? (selected[item.sourceFieldId] || 'не найдено, заполните вручную') : 'заполняется вручную';
+    return `
+      <label class="checklist-item">
+        <input type="checkbox" data-check-id="${item.id}">
+        <span>
+          ${escapeHtml(item.label)}
+          <span class="hint">Подсказка: ${escapeHtml(value)}</span>
+        </span>
+      </label>
+    `;
+  }).join('');
+
+  checklistEl.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+    checkbox.addEventListener('change', updateChecklistProgress);
+  });
+
+  updateChecklistProgress();
+}
+
+function updateChecklistProgress() {
+  const total = checklistEl.querySelectorAll('input[type="checkbox"]').length;
+  const done = checklistEl.querySelectorAll('input[type="checkbox"]:checked').length;
+  checklistProgressEl.textContent = `Заполнено в форме Krisha.kz: ${done} из ${total}`;
+}
+
+function buildChecklistText() {
+  const selected = getSelectedValues();
+  const lines = ['Чеклист полей для ручного заполнения Krisha.kz:'];
+
+  KRISHA_CHECKLIST.forEach((item) => {
+    const value = item.sourceFieldId ? (selected[item.sourceFieldId] || 'заполнить вручную') : 'заполнить вручную';
+    const checkNode = checklistEl.querySelector(`[data-check-id="${item.id}"]`);
+    const mark = checkNode?.checked ? '✅' : '⬜';
+    lines.push(`${mark} ${item.label}: ${value}`);
+  });
+
+  return lines.join('\n');
 }
 
 function buildKrishaText(selected, objectId, url) {
@@ -114,6 +181,9 @@ function buildKrishaText(selected, objectId, url) {
   }
 
   lines.push('');
+  lines.push('---');
+  lines.push(buildChecklistText());
+  lines.push('---');
   lines.push(`ID объекта в Этажах: ${objectId}`);
   lines.push(`Источник: ${url}`);
 
@@ -131,6 +201,7 @@ async function collectData() {
 
     collected = response;
     renderFieldComparison(response.comparison);
+    renderChecklist();
     const conflictCount = Object.values(response.comparison).filter((f) => f.hasConflict).length;
     setStatus(`Объект: ${response.objectId}. Полей с расхождениями: ${conflictCount}.`);
     photoMetaEl.textContent = `Найдено фото: ${response.photoUrls.length}. Папка загрузки: ${response.objectId}/`;
@@ -146,6 +217,12 @@ async function copyToClipboard() {
   }
   await navigator.clipboard.writeText(outputEl.value);
   setStatus('Текст скопирован в буфер обмена.');
+}
+
+async function copyChecklistToClipboard() {
+  const checklistText = buildChecklistText();
+  await navigator.clipboard.writeText(checklistText);
+  setStatus('Чеклист скопирован в буфер обмена.');
 }
 
 async function downloadPhotos() {
@@ -192,6 +269,12 @@ generateBtn.addEventListener('click', () => {
 copyBtn.addEventListener('click', () => {
   copyToClipboard().catch(() => {
     setStatus('Не удалось скопировать текст.', true);
+  });
+});
+
+copyChecklistBtn.addEventListener('click', () => {
+  copyChecklistToClipboard().catch(() => {
+    setStatus('Не удалось скопировать чеклист.', true);
   });
 });
 

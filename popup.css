@@ -83,6 +83,23 @@ section {
   color: #646b7d;
 }
 
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+
+.checklist-item input {
+  margin-top: 2px;
+}
+
+.checklist-item .hint {
+  color: #646b7d;
+  display: block;
+}
+
 textarea {
   width: 100%;
   box-sizing: border-box;
